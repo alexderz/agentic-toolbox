@@ -60,6 +60,25 @@ YAGNI. Hard-code if that is enough for this test. Do not add options, retries, o
 | Real | Assert on the code's behavior | Assert that a mock was called |
 | Intent | Show the API you want | Hide the contract behind fixtures |
 
+### Boundary & regression craft
+
+- **Producer-shaped fixtures:** Use real producer-shaped payloads or faithful sanitized copies at data boundaries (preserving markup, quoting, optional fields, and native SDK classes) and model service doubles on real return shapes including omitted fields.
+- **Discriminating negative tests:** Start from a fixture whose identical positive control passes, mutate only the single targeted field, and assert both rejection (with typed invalid-input error) and zero side effects — otherwise an earlier check rejects the malformed fixture even if the target gate is missing.
+- **Compile readiness vs behavioral RED:** When a regression needs new struct fields or signatures, supply only bare zero-behavior stubs to compile, record that as readiness, and confirm the actual RED comes from the missing behavior (not an unknown-key or syntax error).
+- **Proportional verification & inherited code:** Run the tight regression first, then affected neighboring suites and project-required checks (verify every named test file actually ran in the runner's report, deduplicate repeated runs, and keep verified pre-existing baseline failures separate). When inheriting existing working or reviewed code without a prior RED, keep the source, record the missing history honestly, and write failing regressions for actual unresolved defects rather than deleting working code to fabricate TDD history.
+- **React navigation & async readiness:** For route/focus handovers, runtime ownership, stale completions, and StrictMode controls, read [references/react-navigation-readiness.md](references/react-navigation-readiness.md).
+
+### Testing anti-patterns to avoid
+
+- **Nested copy-runner output:** Test user-selectable output dirs nested inside input trees and refuse before writing so a runner cannot recursively copy itself into a read-only fixture.
+- **Sequential calls masking TOCTOU races:** Hold an in-flight test double after persistence with an explicit synchronization barrier to assert concurrent rejection and read exclusion, releasing fences on error.
+- **Testing only new durable-workflow code:** Feed recorded pre-change event histories into the workflow SDK replayer (e.g., Temporal `worker.NewWorkflowReplayer()`) to verify version-gated changes replay without non-determinism errors.
+- **No-op shortcuts bypassing post-conditions:** Evaluate mandatory output/enqueue contracts before generic early-return no-op branches and add a negative test for a no-op with missing output.
+- **Unscoped first-match assertions:** In multi-turn fixtures, assert against the target turn's own identifier rather than a global `findIndex` on part type.
+- **Dynamically loaded module exception classes:** When loading modules by file path (`importlib.util.spec_from_file_location`), raise exceptions through the module under test's own attribute so `except` catches the same class object.
+- **Read-only fixtures & restrictive umasks:** Reset `chmod 0400` fixtures back to `0600` before rewriting; run exact-mode permission tests under both `umask 077` and permissive `umask 022` so missing explicit `chmod` calls cannot pass silently.
+- **Deadlock regressions:** Run expected-hang tests under `timeout` and treat exit `124` as RED, exercising the real run loop rather than only an inner helper. Run multi-minute suites detached rather than letting a foreground tool timeout truncate output.
+
 ## Prune tests that guard no behavior
 
 Adapted from `caldoai/skills` `skills/prune-tests` @ `bd73b2ea5eb854ab8f0553fb41f77c8786f28f82` (MIT). Rewrite, not a paste.
