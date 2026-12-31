@@ -168,7 +168,26 @@ brief asks. When you catch one, rebuild the element; do not tone it down.
 - Mark depth with a border or a shadow, not both. Use depth only for
   layering or state.
 - On small screens, reorder or collapse by importance; do not just shrink.
-  Check narrow, middle and wide widths.
+  Check narrow (including `344px` cover screens), middle, and wide widths.
+  When a narrow breakpoint needs a smaller heading step, adjust the shared
+  scale token (`--text-heading`) inside the media query rather than a single
+  component class so sibling headings stay aligned. Split dense multi-column
+  labels into stacked two-line text on `344px` screens instead of letting
+  ellipsis truncate them.
+- **Split-pane & keyboard-short viewports:** When a tool runs beside another
+  app (foldable split screen, docked side panel), design for the pane
+  (`360x680` down to `320x600`, and `360x360` with an on-screen keyboard up):
+  keep the primary subject and readout visible together, move secondary
+  controls behind on-demand disclosure, ensure no primary control depends on
+  hover, and preserve selection/panel state across divider drags and resizes
+  without stealing focus.
+- **Conditional panels & in-app navigation:** Include a global
+  `[hidden] { display: none !important; }` rule whenever sheets, drawers, or
+  selection bars use `display: flex` or `grid` (component display rules
+  override the browser's `[hidden]` default). Call `window.scrollTo(0, 0)` on
+  in-app view switches so new headings clear sticky headers. Scope
+  compact-header hiding rules to the header selector, never a shared metadata
+  class also used in inspectors or detail panels.
 - Keep visual order, DOM order and focus order the same.
 - Touch targets are at least 44 by 44 CSS pixels, even when the visible mark
   is smaller. Use `gap` for spacing between siblings.
@@ -206,8 +225,15 @@ Build and check each state that the change can reach.
 ## One verification pass
 
 1. Build the whole scope first.
-2. Render once, at every target size together, and walk each state from
-   Every UI state. If you cannot render, say so and check the source.
+2. Render once, at every target size together (desktop, `390x844` mobile,
+   `344px` narrow/cover, and split-pane/keyboard-short if applicable), and
+   walk each state from Every UI state. For chart-first tools, check
+   `getBoundingClientRect()` against `innerHeight` before scrolling or
+   clicking (automation can scroll hidden controls into view and pass).
+   Verify conditional panels are not visible (`is_visible() == false`) in
+   their neutral state, and assert visible copy with `locator.is_visible()`
+   plus `inner_text()` rather than `textContent` (which includes hidden
+   descendants). If you cannot render, say so and check the source.
 3. List every defect from that pass.
 4. Fix them all in one batch.
 5. Check once more at most, then stop. Put what remains in the handoff.

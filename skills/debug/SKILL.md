@@ -22,10 +22,16 @@ Test failures, unexpected behavior, build/integration breaks, performance. Espec
 ### 1. Root cause
 
 - Read the full error and stack. Note files, lines, codes.
-- Reproduce. If you cannot, gather data — do not guess.
+- Reproduce with a tight, deterministic loop. For ordering bugs, hold a request or response with a channel, barrier, or deferred promise (releasing in teardown) rather than relying on 100x sleeps. Trace seeders/helpers for hidden wall-clock reads in fixed-date tests.
 - Check recent changes (diff, deps, config, env).
-- Multi-component: log enter/exit at each boundary, run once, see **where** it breaks, then go there.
-- Deep stack: trace the bad value **up** to its source. Fix the source.
+- Multi-component: log request IDs, event types, sizes, and state transitions at each boundary (never raw credentials or secret-bearing frames), run once, see **where** it breaks, then go there.
+- Deep stack: trace the bad value **up** to its source, checking provenance through composed reducers (a merge can copy local state into an authoritative-looking result). Fix the source.
+- Treat a screenshot or first repro as an example, not the full scope — if broader ordinary cases also fail, reproduce those too.
+- **Async editing & retained-view races:** For lost edits across saves, multi-tab storage races, or stale rows on navigation return, read [references/async-editing-races.md](references/async-editing-races.md).
+- **UI wrapper, CSS & mobile-keyboard traps:**
+  - *Host wrapper geometry:* When rendering inside an external shell/iframe/dashboard, read the host wrapper's source; a nested replaced element stuck at `150px` (`300px` wide) means a `height: 100%` chain died at an auto-height ancestor — size against the viewport instead.
+  - *Style not applying:* Rule out browser cache and unbalanced CSS braces (`count('{') == count('}')`) before debugging theming logic.
+  - *Mobile soft keyboard dismissing immediately:* Opening a mobile keyboard shrinks height below width so `(orientation: landscape)` matches on a portrait phone; check `matchMedia("(orientation: landscape)")`, `resize`, and `ResizeObserver` listeners (even on inactive screens) that steal focus or rebuild DOM while an editable control is focused. Reproduce in headless Chromium by shrinking `360x780 -> 360x280` with coarse pointer emulated and asserting `document.activeElement` stays on the input.
 
 ### 2. Pattern
 
@@ -33,14 +39,15 @@ Find working similar code. Read the reference completely. List every difference.
 
 ### 3. Hypothesis
 
-One hypothesis: “X is the root cause because Y.” Smallest test of that one variable. Worked → phase 4. Failed → new hypothesis, do not stack fixes. If you do not know, say so.
+Rank plausible causes by likelihood and cheapness to falsify; test one variable at a time without inventing a fixed hypothesis quota when a direct measurement isolates the defect. Worked → phase 4. Failed → new hypothesis, do not stack fixes. If you do not know, say so.
 
 ### 4. Fix
 
 1. Failing test for this cause (`tdd`).
 2. One change. No “while I’m here.”
-3. Verify (`verify-before-done`). Full relevant suite, not vibes.
+3. Verify (`verify-before-done`) proportionally: tight regression plus required affected suites; separate immediate recovery (clearing state/cache) from permanent code fix and deployment activation.
 4. Failed fix: if fewer than 3 attempts, back to phase 1. **If 3+ failed: stop. Question architecture with the operator.** Do not attempt fix #4 alone.
+5. **A diagnosed live break is a repair, not a report:** When an investigation confirms a live defect within your authorized scope, carry the fix through verification rather than stopping at a menu of recommended options.
 
 ## Always
 

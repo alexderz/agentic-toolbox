@@ -24,6 +24,8 @@ This playbook keeps the machine skill ID `sdlc` and its existing paths.
 3. You are the **manager** → also read
    [branches-and-lands.md](references/branches-and-lands.md),
    [subagents.md](references/subagents.md) and [liaison.md](references/liaison.md).
+4. Extracting reusable skills/scripts for another project or harness →
+   read [portable-knowledge.md](references/portable-knowledge.md).
 
 ## Roles
 
